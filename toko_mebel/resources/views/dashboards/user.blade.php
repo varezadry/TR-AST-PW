@@ -14,7 +14,7 @@
                 <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#53635a]">Pilihan minggu ini</p>
                 <div>
                     <h2 class="font-serif text-3xl">Ruang nyaman, dimulai dari satu pilihan.</h2>
-                    <a href="{{ route('about') }}" class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#26342d] underline underline-offset-4">Kenali Ruang Kayu <span aria-hidden="true">↗</span></a>
+                    <a href="{{ route('products.index') }}" class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#26342d] underline underline-offset-4">Jelajahi katalog <span aria-hidden="true">↗</span></a>
                 </div>
             </div>
             <div class="border border-[#26342d]/10 bg-white p-6 sm:p-8">
@@ -25,5 +25,19 @@
                 <a href="{{ route('home') }}" class="mt-6 inline-block rounded-full bg-[#26342d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#3b4b42]">Kembali ke beranda</a>
             </div>
         </div>
+        <section class="border-t border-[#26342d]/10 py-8">
+            <div class="flex items-center justify-between gap-4">
+                <h2 class="font-serif text-2xl">Pesanan terbaru</h2>
+                <a href="{{ route('user.orders.index') }}" class="text-sm font-semibold text-[#a74d31] underline underline-offset-4">Semua pesanan</a>
+            </div>
+            @forelse ($recentOrders as $order)
+                <a href="{{ route('user.orders.show', $order) }}" class="mt-4 flex flex-wrap justify-between gap-3 border-b border-[#26342d]/10 py-4 text-sm">
+                    <span>Pesanan #{{ $order->id }}</span>
+                    <span class="text-[#68746c]">{{ ucfirst($order->status) }} · {{ ucfirst($order->payment_status) }}</span>
+                </a>
+            @empty
+                <p class="mt-4 text-sm text-[#68746c]">Pesananmu akan muncul di sini.</p>
+            @endforelse
+        </section>
     </section>
 @endsection

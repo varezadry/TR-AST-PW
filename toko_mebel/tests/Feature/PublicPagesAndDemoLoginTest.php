@@ -12,29 +12,30 @@ class PublicPagesAndDemoLoginTest extends TestCase
 
     public function test_public_pages_render(): void
     {
-        foreach (['/', '/user/login', '/admin/login', '/register', '/tentang'] as $path) {
+        foreach (['/', '/login', '/register', '/tentang'] as $path) {
             $this->get($path)->assertOk();
         }
 
-        $this->get('/login')->assertRedirect('/user/login');
+        $this->get('/admin/login')->assertRedirect('/login');
+        $this->get('/user/login')->assertRedirect('/login');
     }
 
     public function test_admin_login_redirects_to_admin_dashboard(): void
     {
         User::factory()->create([
-            'email' => 'admin@example.com',
+            'email' => 'admin@gmail.com',
             'password' => 'demo-password',
             'role' => 'admin',
         ]);
 
-        $this->post('/admin/login', [
-            'email' => 'admin@example.com',
+        $this->post('/login', [
+            'email' => 'admin@gmail.com',
             'password' => 'demo-password',
         ])
             ->assertRedirect('/admin/dashboard')
             ->assertSessionHas('status', 'Berhasil login.');
 
-        $this->assertAuthenticatedAs(User::query()->where('email', 'admin@example.com')->first());
+        $this->assertAuthenticatedAs(User::query()->where('email', 'admin@gmail.com')->first());
     }
 
     public function test_user_login_redirects_to_user_dashboard(): void
@@ -44,7 +45,7 @@ class PublicPagesAndDemoLoginTest extends TestCase
             'password' => 'demo-password',
         ]);
 
-        $this->post('/user/login', [
+        $this->post('/login', [
             'email' => 'user@example.com',
             'password' => 'demo-password',
         ])
@@ -74,10 +75,10 @@ class PublicPagesAndDemoLoginTest extends TestCase
 
     public function test_guest_cannot_open_a_dashboard(): void
     {
-        $this->get('/admin/dashboard')->assertRedirect('/admin/login');
+        $this->get('/admin/dashboard')->assertRedirect('/login');
     }
 
-    public function test_admin_account_cannot_use_user_login_route(): void
+    public function test_admin_can_use_single_login_route(): void
     {
         User::factory()->create([
             'email' => 'admin@example.com',
@@ -85,14 +86,14 @@ class PublicPagesAndDemoLoginTest extends TestCase
             'role' => 'admin',
         ]);
 
-        $this->post('/user/login', [
+        $this->post('/login', [
             'email' => 'admin@example.com',
             'password' => 'demo-password',
         ])
-            ->assertRedirect('/user/login')
-            ->assertSessionHasErrors('email');
+            ->assertRedirect('/admin/dashboard')
+            ->assertSessionHas('status', 'Berhasil login.');
 
-        $this->assertGuest();
+        $this->assertAuthenticatedAs(User::query()->where('email', 'admin@example.com')->first());
     }
 
     public function test_user_cannot_open_admin_dashboard(): void

@@ -9,7 +9,7 @@
             <h1 class="font-serif text-5xl leading-[1.08] text-[#26342d] sm:text-6xl">Ruang yang baik, dimulai dari pilihan yang tepat.</h1>
             <p class="mt-6 max-w-lg text-base leading-7 text-[#68746c]">Temukan furnitur kayu yang dibuat dengan perhatian pada detail, kenyamanan, dan cerita di balik setiap ruang.</p>
             <div class="mt-9 flex flex-wrap items-center gap-3">
-                <a href="{{ route('register') }}" class="rounded-full bg-[#bd5d3d] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#a74d31]">Mulai menjelajah <span aria-hidden="true">↗</span></a>
+                <a href="{{ route('products.index') }}" class="rounded-full bg-[#bd5d3d] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#a74d31]">Lihat koleksi <span aria-hidden="true">↗</span></a>
                 <a href="{{ route('about') }}" class="rounded-full border border-[#26342d]/20 px-6 py-3 text-sm font-semibold text-[#26342d] transition hover:border-[#26342d]">Kenali kami</a>
             </div>
             <div class="mt-12 flex items-center gap-4 border-t border-[#26342d]/10 pt-5 text-sm text-[#68746c]">

@@ -18,15 +18,23 @@
                 Ruang Kayu
             </a>
             <div class="flex items-center gap-5 text-sm font-medium">
+                <a href="{{ route('products.index') }}" class="hidden text-[#53635a] transition hover:text-[#bd5d3d] sm:inline">Katalog</a>
                 <a href="{{ route('about') }}" class="hidden text-[#53635a] transition hover:text-[#bd5d3d] sm:inline">Tentang</a>
+                <form action="{{ route('products.index') }}" method="GET" class="hidden md:block">
+                    <label class="sr-only" for="nav-search">Cari produk</label>
+                    <input id="nav-search" name="q" type="search" value="{{ request('q') }}" placeholder="Cari mebel..." class="w-36 rounded-full border border-[#26342d]/15 bg-white/70 px-4 py-2 text-sm outline-none transition focus:w-48 focus:border-[#bd5d3d]">
+                </form>
                 @auth
                     <span class="hidden text-[#53635a] sm:inline">{{ auth()->user()->name }}</span>
+                    @if (auth()->user()->role === 'user')
+                        <a href="{{ route('cart.index') }}" class="hidden text-[#53635a] transition hover:text-[#bd5d3d] sm:inline">Keranjang</a>
+                    @endif
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
                         <button type="submit" class="rounded-full border border-[#26342d]/20 px-4 py-2.5 transition hover:border-[#26342d]">Keluar</button>
                     </form>
                 @else
-                    <a href="{{ route('user.login') }}" class="text-[#53635a] transition hover:text-[#bd5d3d]">Masuk</a>
+                    <a href="{{ route('login') }}" class="text-[#53635a] transition hover:text-[#bd5d3d]">Masuk</a>
                     <a href="{{ route('register') }}" class="rounded-full bg-[#bd5d3d] px-4 py-2.5 text-white transition hover:bg-[#a74d31]">Daftar</a>
                 @endauth
             </div>
@@ -36,6 +44,11 @@
     @if (session('status'))
         <div class="mx-auto mt-5 w-[min(100%-2.5rem,80rem)] rounded-md border border-[#9bad94] bg-[#e8eee4] px-4 py-3 text-sm text-[#314c38]" role="status">
             {{ session('status') }}
+        </div>
+    @endif
+    @if (session('error'))
+        <div class="mx-auto mt-5 w-[min(100%-2.5rem,80rem)] rounded-md border border-[#bd5d3d]/30 bg-[#fcf0ec] px-4 py-3 text-sm text-[#9b432c]" role="alert">
+            {{ session('error') }}
         </div>
     @endif
 
@@ -49,5 +62,6 @@
             <p>© {{ date('Y') }} Ruang Kayu</p>
         </div>
     </footer>
+    @yield('scripts')
 </body>
 </html>

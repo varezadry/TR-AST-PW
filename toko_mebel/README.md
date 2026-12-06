@@ -9,23 +9,50 @@
 
 ## Ruang Kayu
 
-Website ini memakai Laravel MVC, Blade, Tailwind CSS, dan SQLite. Siapkan database lokal lalu jalankan:
+Website ini memakai Laravel MVC, Blade, Tailwind CSS, dan MySQL/MariaDB. Buat database `ruang_kayu` di server MySQL/MariaDB, lalu atur `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` di `.env`.
+
+Contoh membuat database dan user MariaDB:
+
+```sql
+CREATE DATABASE ruang_kayu CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'ruang_kayu_user'@'localhost' IDENTIFIED BY 'GANTI_PASSWORD_LOKAL';
+GRANT ALL PRIVILEGES ON ruang_kayu.* TO 'ruang_kayu_user'@'localhost';
+```
+
+Sesuaikan `DB_USERNAME` dan `DB_PASSWORD` dengan user tersebut, kemudian jalankan:
 
 ```bash
 cp .env.example .env
-touch database/database.sqlite
 php artisan key:generate
 php artisan migrate --seed
+php artisan storage:link
 npm install
 npm run build
 php artisan serve
 ```
 
-Buka `http://127.0.0.1:8000`. View dipisah ke `resources/views/layouts`, `pages`, `auth`, dan `dashboards`. Model `User` menyimpan akun dan role; controller menangani request; middleware membatasi dashboard berdasarkan role. Login tersedia di `/user/login` dan `/admin/login`; `/login` mengarah ke login user.
+Buka `http://127.0.0.1:8000`. View dipisah ke `resources/views/layouts`, `pages`, `auth`, dan `dashboards`. Model `User` menyimpan akun dan role; controller menangani request; middleware membatasi dashboard berdasarkan role. Login memakai satu form dan logika autentikasi; role dari akun menentukan dashboard tujuan. `/login` adalah URL utama, sementara `/admin/login` dan `/user/login` memakai form serta handler yang sama sebagai alias kompatibilitas.
 
 Skema SQLite lengkap untuk import manual tersedia di `database/schema.sql`. Pilih salah satu: jalankan migration di atas, atau import SQL lalu jalankan `php artisan db:seed`.
 
-Akun admin lokal: `admin@example.com` dengan kata sandi `RuangKayuDemo2026!`. Akun ini hanya untuk pengembangan; ganti atau hapus sebelum deployment.
+Akun admin lokal dibaca dari `ADMIN_EMAIL` dan `ADMIN_PASSWORD` di `.env` (jangan commit file ini). Atur nilainya lalu jalankan `php artisan db:seed` untuk memperbarui akun admin yang sudah ada; password otomatis di-hash. Jangan gunakan password development pada deployment publik.
+
+### Pesanan dan pembayaran
+
+User melihat riwayat/status di `/user/orders`; admin mengatur status pemenuhan di `/admin/orders`. Status order adalah `pending`, `diproses`, `dikirim`, atau `selesai`. Setelah Midtrans mengonfirmasi pembayaran, status pembayaran menjadi `paid` dan order otomatis masuk ke `diproses`. Omzet dashboard hanya menjumlah pesanan berstatus pembayaran `paid` pada hari ini.
+
+Ongkir memakai flat-rate dari `SHIPPING_FLAT_RATE` (default Rp25.000). Untuk pembayaran, isi key Sandbox dari dashboard Midtrans di `.env`:
+
+```dotenv
+MIDTRANS_SERVER_KEY=SB-Mid-server-...
+MIDTRANS_CLIENT_KEY=SB-Mid-client-...
+MIDTRANS_IS_PRODUCTION=false
+MIDTRANS_NOTIFICATION_URL=https://alamat-publik-anda/webhooks/midtrans
+```
+
+URL webhook harus dapat dijangkau Midtrans melalui HTTPS. Set URL yang sama di pengaturan notifikasi merchant. Endpoint `POST /webhooks/midtrans` memeriksa signature Midtrans sebelum mengubah status pembayaran; gunakan key Sandbox saat development dan jangan commit `.env` atau key produksi.
+
+Katalog mendukung pencarian nama/deskripsi, kategori, jenis kayu, serta batas harga. Gambar utama dan galeri yang diunggah admin otomatis diorientasi, dibatasi maksimal 1200 px, dikompresi menjadi WebP, dan disimpan di `storage/app/public/images`. Detail produk menampilkan spesifikasi serta ulasan; hanya user dengan pesanan berbayar untuk produk tersebut yang dapat mengulas.
 
 ## About Laravel
 

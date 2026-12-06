@@ -90,10 +90,85 @@ CREATE TABLE failed_jobs (
 CREATE UNIQUE INDEX failed_jobs_uuid_unique ON failed_jobs (uuid);
 CREATE INDEX failed_jobs_connection_queue_failed_at_index ON failed_jobs (connection, queue, failed_at);
 
+CREATE TABLE categories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    nama VARCHAR(255) NOT NULL,
+    slug VARCHAR(255) NOT NULL,
+    created_at DATETIME,
+    updated_at DATETIME
+);
+CREATE UNIQUE INDEX categories_slug_unique ON categories (slug);
+
+CREATE TABLE products (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    nama VARCHAR(255) NOT NULL,
+    deskripsi TEXT,
+    harga NUMERIC NOT NULL,
+    stok INTEGER NOT NULL DEFAULT 0,
+    gambar VARCHAR(255),
+    dimensi VARCHAR(255),
+    jenis_kayu VARCHAR(100),
+    berat NUMERIC,
+    galeri TEXT,
+    kategori_id INTEGER NOT NULL REFERENCES categories (id) ON DELETE RESTRICT,
+    created_at DATETIME,
+    updated_at DATETIME
+);
+CREATE INDEX products_nama_index ON products (nama);
+CREATE INDEX products_kategori_id_foreign ON products (kategori_id);
+CREATE INDEX products_jenis_kayu_index ON products (jenis_kayu);
+
+CREATE TABLE orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    nama_pembeli VARCHAR(255) NOT NULL,
+    alamat TEXT NOT NULL,
+    total_harga NUMERIC NOT NULL DEFAULT 0,
+    ongkir NUMERIC NOT NULL DEFAULT 0,
+    status VARCHAR(255) NOT NULL DEFAULT 'pending',
+    payment_status VARCHAR(255) NOT NULL DEFAULT 'unpaid',
+    midtrans_order_id VARCHAR(255),
+    snap_token VARCHAR(255),
+    paid_at DATETIME,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE RESTRICT,
+    created_at DATETIME,
+    updated_at DATETIME
+);
+CREATE INDEX orders_user_id_status_index ON orders (user_id, status);
+CREATE INDEX orders_payment_status_index ON orders (payment_status);
+CREATE UNIQUE INDEX orders_midtrans_order_id_unique ON orders (midtrans_order_id);
+CREATE INDEX orders_paid_at_index ON orders (paid_at);
+
+CREATE TABLE order_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    order_id INTEGER NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+    product_id INTEGER NOT NULL REFERENCES products (id) ON DELETE RESTRICT,
+    nama_produk VARCHAR(255) NOT NULL,
+    harga_satuan NUMERIC NOT NULL,
+    jumlah INTEGER NOT NULL,
+    subtotal NUMERIC NOT NULL
+);
+CREATE INDEX order_items_order_id_foreign ON order_items (order_id);
+CREATE INDEX order_items_product_id_index ON order_items (product_id);
+
+CREATE TABLE product_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    product_id INTEGER NOT NULL REFERENCES products (id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    rating INTEGER NOT NULL,
+    ulasan TEXT NOT NULL,
+    created_at DATETIME,
+    updated_at DATETIME
+);
+CREATE UNIQUE INDEX product_reviews_product_id_user_id_unique ON product_reviews (product_id, user_id);
+
 INSERT INTO migrations (migration, batch) VALUES
     ('0001_01_01_000000_create_users_table', 1),
     ('0001_01_01_000001_create_cache_table', 1),
     ('0001_01_01_000002_create_jobs_table', 1),
-    ('2026_12_06_000000_add_role_to_users_table', 2);
+    ('2026_12_06_000000_add_role_to_users_table', 2),
+    ('2026_12_07_000001_create_catalog_and_order_tables', 3),
+    ('2026_12_07_000002_add_payment_fields_to_orders_table', 4),
+    ('2026_12_07_000003_add_paid_at_to_orders_table', 5),
+    ('2026_12_07_000004_add_product_specs_and_reviews', 6);
 
 COMMIT;

@@ -11,11 +11,9 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function showLogin(string $role = 'user'): View
+    public function showLogin(): View
     {
-        abort_unless(in_array($role, ['admin', 'user'], true), 404);
-
-        return view('auth.login', ['role' => $role]);
+        return view('auth.login');
     }
 
     public function showRegister(): View
@@ -23,32 +21,35 @@ class AuthController extends Controller
         return view('auth.register');
     }
 
-    public function login(Request $request, string $role = 'user'): RedirectResponse
+    public function login(Request $request): RedirectResponse
     {
-        abort_unless(in_array($role, ['admin', 'user'], true), 404);
-
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
 
         if (! Auth::attempt($credentials)) {
-            return redirect()->route($role.'.login')
+            return redirect($this->loginReturnPath($request))
                 ->withErrors(['email' => 'Email atau kata sandi tidak sesuai.'])
-                ->onlyInput('email');
+                ->with('error', 'Email atau kata sandi tidak sesuai.')
+                ->withInput(['email' => $credentials['email']]);
         }
 
-        if (Auth::user()->role !== $role) {
+        $role = Auth::user()->role;
+
+        if (! in_array($role, ['admin', 'user'], true)) {
             Auth::logout();
 
-            return redirect()->route($role.'.login')
-                ->withErrors(['email' => 'Gunakan halaman login yang sesuai dengan role akunmu.'])
-                ->onlyInput('email');
+            return redirect($this->loginReturnPath($request))
+                ->withErrors(['email' => 'Role akun tidak valid. Hubungi administrator.'])
+                ->with('error', 'Role akun tidak valid. Hubungi administrator.')
+                ->withInput(['email' => $credentials['email']]);
         }
 
         $request->session()->regenerate();
+        $dashboard = $role === 'admin' ? 'admin.dashboard' : 'user.dashboard';
 
-        return redirect()->intended(route($role.'.dashboard'))
+        return redirect()->route($dashboard)
             ->with('status', 'Berhasil login.');
     }
 
@@ -72,6 +73,15 @@ class AuthController extends Controller
 
         return redirect()->route('user.dashboard')
             ->with('status', 'Akun berhasil dibuat. Selamat datang!');
+    }
+
+    private function loginReturnPath(Request $request): string
+    {
+        return match ($request->path()) {
+            'admin/login' => '/admin/login',
+            'user/login' => '/user/login',
+            default => route('login'),
+        };
     }
 
     public function logout(Request $request): RedirectResponse
