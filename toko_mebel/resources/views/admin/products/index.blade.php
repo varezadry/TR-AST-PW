@@ -27,7 +27,7 @@
                             <td class="px-4 py-4 font-medium">{{ $product->nama }}</td>
                             <td class="px-4 py-4 text-[#68746c]">{{ $product->category->nama }}</td>
                             <td class="px-4 py-4">Rp{{ number_format((float) $product->harga, 0, ',', '.') }}</td>
-                            <td class="px-4 py-4">{{ $product->stok }}</td>
+                            <td class="px-4 py-4 {{ $product->stok <= 3 ? 'font-semibold text-[#9b432c]' : '' }}">{{ $product->stok === 0 ? 'Habis' : $product->stok }}</td>
                             <td class="px-4 py-4"><div class="flex justify-end gap-4"><a href="{{ route('admin.products.edit', $product) }}" class="font-semibold text-[#a74d31] underline underline-offset-4">Edit</a><form action="{{ route('admin.products.destroy', $product) }}" method="POST" onsubmit="return confirm('Hapus produk ini?')">@csrf @method('DELETE')<button class="font-semibold text-[#9b432c] underline underline-offset-4">Hapus</button></form></div></td>
                         </tr>
                     @empty

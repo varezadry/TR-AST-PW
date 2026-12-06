@@ -22,9 +22,9 @@ class UpdateProductRequest extends FormRequest
             'harga' => ['required', 'numeric', 'decimal:0,2', 'min:0.01'],
             'stok' => ['required', 'integer', 'min:0'],
             'kategori_id' => ['required', 'integer', 'exists:categories,id'],
-            'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=4000,max_height=4000'],
             'galeri' => ['nullable', 'array', 'max:8'],
-            'galeri.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'galeri.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=4000,max_height=4000'],
         ];
     }
 }

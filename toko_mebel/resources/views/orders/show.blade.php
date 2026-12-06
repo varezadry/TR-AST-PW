@@ -24,72 +24,30 @@
             </div>
             <aside class="h-fit border border-[#26342d]/10 bg-white p-5 sm:p-6">
                 <p class="text-sm text-[#68746c]">Status pesanan</p>
-                <p class="mt-1 font-serif text-2xl">{{ ucfirst($order->status) }}</p>
+                <p class="mt-1 font-serif text-2xl">{{ $order->status_label }}</p>
                 <p class="mt-4 text-sm text-[#68746c]">Status pembayaran</p>
-                <p class="mt-1 font-semibold">{{ ucfirst($order->payment_status) }}</p>
+                <p class="mt-1 font-semibold">{{ $order->payment_status_label }}</p>
+                @if ($order->payment_channel)
+                    <p class="mt-4 text-sm text-[#68746c]">Metode pembayaran</p>
+                    <p class="mt-1">{{ $order->payment_channel_label }}</p>
+                @endif
+                @if ($order->paid_at)
+                    <p class="mt-4 text-sm text-[#68746c]">Dibayar pada</p>
+                    <p class="mt-1">{{ $order->paid_at->format('d M Y, H:i') }}</p>
+                @endif
                 <p class="mt-4 text-sm text-[#68746c]">Penerima</p>
                 <p class="mt-1">{{ $order->nama_pembeli }}</p>
                 <p class="mt-1 break-words text-sm text-[#68746c]">{{ $order->alamat }}</p>
+                @if ($errors->any())<p class="mt-4 text-sm text-[#9b432c]" role="alert">{{ $errors->first() }}</p>@endif
 
-                @if ($order->status === 'pending' && $order->payment_status !== 'paid')
-                    @if (config('services.midtrans.server_key') && config('services.midtrans.client_key'))
-                        <form id="midtrans-payment-form" action="{{ route('user.orders.payment-token', $order) }}" method="POST" class="mt-6">
-                            @csrf
-                            <button type="submit" class="w-full rounded-full bg-[#bd5d3d] px-5 py-3 font-semibold text-white transition hover:bg-[#a74d31]">Bayar dengan Midtrans</button>
-                            <p id="payment-error" class="mt-3 hidden text-sm text-[#9b432c]" role="alert"></p>
-                        </form>
-                    @else
-                        <p class="mt-6 border border-[#e5c27b] bg-[#fff9e8] p-3 text-sm text-[#715821]">Midtrans belum dikonfigurasi. Admin perlu mengisi Sandbox Server Key dan Client Key di `.env`.</p>
-                    @endif
+                @if ($order->payment_status === 'paid')
+                    <p class="mt-6 border border-[#9bad94] bg-[#e8eee4] p-3 text-sm text-[#314c38]">Pembayaran telah dikonfirmasi. Pesanan akan diproses dan dikirim oleh pengelola toko.</p>
+                @elseif ($order->isAwaitingPayment())
+                    <a href="{{ route('user.orders.pay', $order) }}" class="mt-6 block rounded-full bg-[#bd5d3d] px-5 py-3 text-center font-semibold text-white transition hover:bg-[#a74d31]">Lanjutkan pembayaran</a>
+                @elseif ($order->isCancelled())
+                    <p class="mt-6 border border-[#bd5d3d]/30 bg-[#fcf0ec] p-3 text-sm text-[#9b432c]">{{ $order->payment_status === 'expired' ? 'Batas waktu pembayaran terlewati.' : 'Pesanan dibatalkan.' }} Stok produk sudah dikembalikan.</p>
                 @endif
             </aside>
         </div>
     </section>
 @endsection
-
-@if (config('services.midtrans.server_key') && config('services.midtrans.client_key') && $order->status === 'pending' && $order->payment_status !== 'paid')
-    @section('scripts')
-        <script src="{{ config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
-        <script>
-            document.getElementById('midtrans-payment-form')?.addEventListener('submit', async (event) => {
-                event.preventDefault();
-                const form = event.currentTarget;
-                const button = form.querySelector('button');
-                const error = document.getElementById('payment-error');
-                button.disabled = true;
-                button.textContent = 'Menyiapkan pembayaran...';
-                error.classList.add('hidden');
-
-                try {
-                    const response = await fetch(form.action, {
-                        method: 'POST',
-                        headers: {
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value,
-                        },
-                    });
-                    const payload = await response.json();
-
-                    if (!response.ok) {
-                        throw new Error(payload.message || 'Token pembayaran gagal dibuat.');
-                    }
-
-                    window.snap.pay(payload.snap_token, {
-                        onSuccess: () => window.location.reload(),
-                        onPending: () => window.location.reload(),
-                        onError: () => window.location.reload(),
-                        onClose: () => {
-                            button.disabled = false;
-                            button.textContent = 'Bayar dengan Midtrans';
-                        },
-                    });
-                } catch (exception) {
-                    error.textContent = exception.message;
-                    error.classList.remove('hidden');
-                    button.disabled = false;
-                    button.textContent = 'Bayar dengan Midtrans';
-                }
-            });
-        </script>
-    @endsection
-@endif

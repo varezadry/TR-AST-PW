@@ -18,7 +18,8 @@ CREATE TABLE users (
     remember_token VARCHAR(100),
     created_at DATETIME,
     updated_at DATETIME,
-    role VARCHAR(255) NOT NULL DEFAULT 'user'
+    role VARCHAR(255) NOT NULL DEFAULT 'user',
+    avatar VARCHAR(255)
 );
 CREATE UNIQUE INDEX users_email_unique ON users (email);
 CREATE INDEX users_role_index ON users (role);
@@ -126,9 +127,15 @@ CREATE TABLE orders (
     ongkir NUMERIC NOT NULL DEFAULT 0,
     status VARCHAR(255) NOT NULL DEFAULT 'pending',
     payment_status VARCHAR(255) NOT NULL DEFAULT 'unpaid',
+    payment_method VARCHAR(255) NOT NULL DEFAULT 'bank_transfer',
+    payment_proof VARCHAR(255),
     midtrans_order_id VARCHAR(255),
     snap_token VARCHAR(255),
     paid_at DATETIME,
+    payment_channel VARCHAR(255),
+    payment_reference VARCHAR(255),
+    payment_expires_at DATETIME,
+    cancelled_at DATETIME,
     user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE RESTRICT,
     created_at DATETIME,
     updated_at DATETIME
@@ -137,6 +144,8 @@ CREATE INDEX orders_user_id_status_index ON orders (user_id, status);
 CREATE INDEX orders_payment_status_index ON orders (payment_status);
 CREATE UNIQUE INDEX orders_midtrans_order_id_unique ON orders (midtrans_order_id);
 CREATE INDEX orders_paid_at_index ON orders (paid_at);
+CREATE INDEX orders_payment_reference_index ON orders (payment_reference);
+CREATE INDEX orders_payment_expires_at_index ON orders (payment_expires_at);
 
 CREATE TABLE order_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -169,6 +178,9 @@ INSERT INTO migrations (migration, batch) VALUES
     ('2026_12_07_000001_create_catalog_and_order_tables', 3),
     ('2026_12_07_000002_add_payment_fields_to_orders_table', 4),
     ('2026_12_07_000003_add_paid_at_to_orders_table', 5),
-    ('2026_12_07_000004_add_product_specs_and_reviews', 6);
+    ('2026_12_07_000004_add_product_specs_and_reviews', 6),
+    ('2026_12_07_000006_add_manual_payment_fields_to_orders', 7),
+    ('2026_12_07_000007_add_demo_payment_fields_to_orders', 8),
+    ('2026_12_07_000008_add_avatar_to_users_table', 9);
 
 COMMIT;

@@ -10,7 +10,7 @@
             @forelse ($orders as $order)
                 <a href="{{ route('user.orders.show', $order) }}" class="flex flex-wrap items-center justify-between gap-4 py-5">
                     <div><p class="font-semibold">Pesanan #{{ $order->id }}</p><p class="mt-1 text-sm text-[#68746c]">{{ $order->created_at->format('d M Y, H:i') }}</p></div>
-                    <div class="text-right"><p class="font-semibold">Rp{{ number_format((float) $order->total_harga, 0, ',', '.') }}</p><p class="mt-1 text-sm text-[#68746c]">{{ ucfirst($order->status) }} · {{ ucfirst($order->payment_status) }}</p></div>
+                    <div class="text-right"><p class="font-semibold">Rp{{ number_format((float) $order->total_harga, 0, ',', '.') }}</p><p class="mt-1 text-sm text-[#68746c]">{{ $order->status_label }} · {{ $order->payment_status_label }}</p></div>
                 </a>
             @empty
                 <p class="py-10 text-center text-[#68746c]">Kamu belum memiliki pesanan.</p>

@@ -15,6 +15,21 @@
             <input id="nama_pembeli" name="nama_pembeli" value="{{ old('nama_pembeli', auth()->user()->name) }}" required class="mt-2 w-full rounded-sm border border-[#26342d]/20 bg-[#fbfbf8] px-4 py-3 outline-none focus:border-[#bd5d3d]">
             <label for="alamat" class="mt-5 block text-sm font-semibold">Alamat lengkap</label>
             <textarea id="alamat" name="alamat" rows="4" required class="mt-2 w-full rounded-sm border border-[#26342d]/20 bg-[#fbfbf8] px-4 py-3 outline-none focus:border-[#bd5d3d]">{{ old('alamat') }}</textarea>
+            <fieldset class="mt-8">
+                <legend class="text-sm font-semibold">Metode pembayaran</legend>
+                @foreach ($channelGroups as $method => $channels)
+                    <p class="mt-4 text-xs font-bold uppercase tracking-wider text-[#68746c]">{{ $methodLabels[$method] }}</p>
+                    <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                        @foreach ($channels as $key => $label)
+                            <label class="flex cursor-pointer items-center gap-3 rounded-sm border border-[#26342d]/15 bg-[#fbfbf8] px-4 py-3 text-sm transition hover:border-[#bd5d3d] has-[:checked]:border-[#bd5d3d] has-[:checked]:bg-[#fcf0ec]">
+                                <input type="radio" name="payment_channel" value="{{ $key }}" @checked(old('payment_channel') === $key) required class="accent-[#bd5d3d]">
+                                <span>{{ $label }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endforeach
+                <p class="mt-4 text-xs leading-5 text-[#68746c]">Mode demo: pembayaran disimulasikan, tidak ada uang sungguhan yang dipindahkan.</p>
+            </fieldset>
             <button type="submit" class="mt-7 w-full rounded-full bg-[#bd5d3d] px-5 py-3 font-semibold text-white transition hover:bg-[#a74d31]">Buat pesanan &amp; lanjut bayar</button>
         </form>
         <aside class="h-fit border-t border-[#26342d]/10 py-6 lg:border-l lg:border-t-0 lg:pl-8">

@@ -76,7 +76,7 @@
             <div class="mt-6 divide-y divide-[#26342d]/10 border-y border-[#26342d]/10">
                 @forelse ($product->reviews as $review)
                     <article class="py-5">
-                        <div class="flex flex-wrap justify-between gap-3"><h3 class="font-semibold">{{ $review->user->name }}</h3><span class="text-sm text-[#bd5d3d]">{{ str_repeat('★', $review->rating).str_repeat('☆', 5 - $review->rating) }}</span></div>
+                        <div class="flex flex-wrap items-center justify-between gap-3"><h3 class="flex items-center gap-3 font-semibold"><x-avatar :user="$review->user" size="size-8" />{{ $review->user->name }}</h3><span class="text-sm text-[#bd5d3d]">{{ str_repeat('★', $review->rating).str_repeat('☆', 5 - $review->rating) }}</span></div>
                         <p class="mt-2 text-sm leading-6 text-[#68746c]">{{ $review->ulasan }}</p>
                     </article>
                 @empty
@@ -101,8 +101,10 @@
                 </form>
             @elseif (auth()->check() && auth()->user()->role === 'user')
                 <p class="mt-6 text-sm text-[#68746c]">Ulasan tersedia setelah pembayaran produk ini terkonfirmasi.</p>
-            @else
+            @elseif (! auth()->check())
                 <a href="{{ route('login') }}" class="mt-6 inline-block text-sm font-semibold text-[#a74d31] underline underline-offset-4">Masuk untuk menulis ulasan</a>
+            @else
+                <p class="mt-6 text-sm text-[#68746c]">Ulasan hanya dapat diberikan oleh user yang telah membeli produk ini.</p>
             @endif
         </div>
     </section>

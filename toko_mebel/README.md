@@ -37,20 +37,17 @@ Skema SQLite lengkap untuk import manual tersedia di `database/schema.sql`. Pili
 
 Akun admin lokal dibaca dari `ADMIN_EMAIL` dan `ADMIN_PASSWORD` di `.env` (jangan commit file ini). Atur nilainya lalu jalankan `php artisan db:seed` untuk memperbarui akun admin yang sudah ada; password otomatis di-hash. Jangan gunakan password development pada deployment publik.
 
-### Pesanan dan pembayaran
+### Pesanan dan pembayaran (mode demo)
 
-User melihat riwayat/status di `/user/orders`; admin mengatur status pemenuhan di `/admin/orders`. Status order adalah `pending`, `diproses`, `dikirim`, atau `selesai`. Setelah Midtrans mengonfirmasi pembayaran, status pembayaran menjadi `paid` dan order otomatis masuk ke `diproses`. Omzet dashboard hanya menjumlah pesanan berstatus pembayaran `paid` pada hari ini.
+Alur: keranjang → checkout (pilih metode: Virtual Account BCA/BNI/Mandiri, QRIS, atau e-wallet GoPay/OVO/DANA) → halaman bayar dengan nomor VA/kode QR dan hitung mundur → tombol **Simulasikan pembayaran berhasil**. Tidak ada uang sungguhan; pembayaran hanya disimulasikan.
 
-Ongkir memakai flat-rate dari `SHIPPING_FLAT_RATE` (default Rp25.000). Untuk pembayaran, isi key Sandbox dari dashboard Midtrans di `.env`:
+- Stok produk langsung dikurangi saat pesanan dibuat (dicadangkan). Jika pesanan dibatalkan (oleh pembeli atau admin) atau melewati batas waktu bayar, stok dikembalikan otomatis, sekali saja.
+- Setelah "dibayar", status pembayaran menjadi `paid`, status pesanan otomatis `diproses`, dan pesanan muncul di `/admin/orders` lengkap dengan barang, metode, dan waktu bayar. Admin mengubah status ke `dikirim`/`selesai`, bisa menandai lunas, atau membatalkan pesanan yang belum dibayar.
+- Dashboard admin menampilkan omzet hari ini (hanya pesanan lunas), jumlah pesanan menunggu bayar/perlu diproses, pesanan terbaru, dan produk dengan stok menipis.
+- Batas waktu bayar: `PAYMENT_EXPIRY_HOURS` (default 24). Pesanan kedaluwarsa dibatalkan oleh `php artisan orders:expire-unpaid` (dijadwalkan tiap menit; jalankan `php artisan schedule:work` saat development) dan juga dicek saat halaman terkait dibuka.
+- `PAYMENT_DEMO_MODE=true` mengaktifkan tombol simulasi. **Set `false` bila situs dipakai sungguhan**, karena selama `true` siapa pun bisa "membayar" tanpa membayar. Untuk gateway asli, panggil `OrderPaymentService::markPaid()` dari webhook yang sudah diverifikasi signature-nya.
 
-```dotenv
-MIDTRANS_SERVER_KEY=SB-Mid-server-...
-MIDTRANS_CLIENT_KEY=SB-Mid-client-...
-MIDTRANS_IS_PRODUCTION=false
-MIDTRANS_NOTIFICATION_URL=https://alamat-publik-anda/webhooks/midtrans
-```
-
-URL webhook harus dapat dijangkau Midtrans melalui HTTPS. Set URL yang sama di pengaturan notifikasi merchant. Endpoint `POST /webhooks/midtrans` memeriksa signature Midtrans sebelum mengubah status pembayaran; gunakan key Sandbox saat development dan jangan commit `.env` atau key produksi.
+Ongkir memakai flat-rate dari `SHIPPING_FLAT_RATE` (default Rp25.000).
 
 Katalog mendukung pencarian nama/deskripsi, kategori, jenis kayu, serta batas harga. Gambar utama dan galeri yang diunggah admin otomatis diorientasi, dibatasi maksimal 1200 px, dikompresi menjadi WebP, dan disimpan di `storage/app/public/images`. Detail produk menampilkan spesifikasi serta ulasan; hanya user dengan pesanan berbayar untuk produk tersebut yang dapat mengulas.
 

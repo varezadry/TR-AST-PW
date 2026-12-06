@@ -156,8 +156,9 @@ class ProductCartAndAdminTest extends TestCase
             ->post('/cart/checkout', [
                 'nama_pembeli' => 'Rina',
                 'alamat' => 'Jalan Melati 10',
+                'payment_channel' => 'qris',
             ])
-            ->assertRedirect('/user/dashboard')
+            ->assertRedirect()
             ->assertSessionMissing('cart');
 
         $order = Order::query()->with('items')->firstOrFail();
@@ -180,6 +181,7 @@ class ProductCartAndAdminTest extends TestCase
             ->post('/cart/checkout', [
                 'nama_pembeli' => 'Rina',
                 'alamat' => 'Jalan Melati 10',
+                'payment_channel' => 'qris',
             ])
             ->assertSessionHasErrors('cart');
 

@@ -6,9 +6,7 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
-use App\Services\MidtransService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Mockery\MockInterface;
 use Tests\TestCase;
 
 class OrderPaymentsAndSearchTest extends TestCase
@@ -45,13 +43,18 @@ class OrderPaymentsAndSearchTest extends TestCase
             ->post('/cart/checkout', [
                 'nama_pembeli' => 'Dina',
                 'alamat' => 'Jalan Merdeka 10',
+                'payment_channel' => 'bca',
             ])
             ->assertRedirect();
 
         $order = Order::query()->firstOrFail();
         $this->assertSame('25000.00', $order->ongkir);
         $this->assertSame('125000.00', $order->total_harga);
-        $this->assertSame('unpaid', $order->payment_status);
+        $this->assertSame('pending', $order->payment_status);
+        $this->assertSame('virtual_account', $order->payment_method);
+        $this->assertSame('bca', $order->payment_channel);
+        $this->assertNotEmpty($order->payment_reference);
+        $this->assertNotNull($order->payment_expires_at);
         $this->assertSame('pending', $order->status);
     }
 
@@ -121,91 +124,6 @@ class OrderPaymentsAndSearchTest extends TestCase
             ->assertOk()
             ->assertSee('Rp250.000')
             ->assertDontSee('Rp1.240.000');
-    }
-
-    public function test_snap_token_endpoint_returns_sdk_token_without_exposing_other_users_orders(): void
-    {
-        $owner = User::factory()->create(['role' => 'user']);
-        $otherUser = User::factory()->create(['role' => 'user']);
-        $order = $this->makeOrder(['user_id' => $owner->id]);
-
-        $this->mock(MidtransService::class, function (MockInterface $mock): void {
-            $mock->shouldReceive('isConfigured')->once()->andReturn(true);
-            $mock->shouldReceive('createSnapToken')->once()->andReturn('snap-test-token');
-        });
-
-        $this->actingAs($owner)
-            ->postJson('/user/orders/'.$order->id.'/payment-token')
-            ->assertOk()
-            ->assertJsonPath('snap_token', 'snap-test-token');
-
-        $this->actingAs($otherUser)
-            ->postJson('/user/orders/'.$order->id.'/payment-token')
-            ->assertForbidden();
-    }
-
-    public function test_snap_token_endpoint_explains_missing_credentials(): void
-    {
-        config([
-            'services.midtrans.server_key' => null,
-            'services.midtrans.client_key' => null,
-        ]);
-        $user = User::factory()->create(['role' => 'user']);
-        $order = $this->makeOrder(['user_id' => $user->id]);
-
-        $this->actingAs($user)
-            ->postJson('/user/orders/'.$order->id.'/payment-token')
-            ->assertServiceUnavailable()
-            ->assertJsonPath('message', 'Pembayaran online belum dikonfigurasi. Tambahkan Midtrans Sandbox Server Key dan Client Key ke .env.');
-    }
-
-    public function test_midtrans_webhook_validates_signature_and_updates_payment_and_order_status(): void
-    {
-        config([
-            'services.midtrans.server_key' => 'sandbox-test-key',
-            'services.midtrans.client_key' => 'sandbox-test-client',
-        ]);
-        $order = $this->makeOrder([
-            'total_harga' => 125000,
-            'midtrans_order_id' => 'RUANGKAYU-100',
-        ]);
-        $notification = [
-            'order_id' => $order->midtrans_order_id,
-            'status_code' => '200',
-            'gross_amount' => '125000.00',
-            'transaction_status' => 'settlement',
-        ];
-        $notification['signature_key'] = hash('sha512', 'RUANGKAYU-100200125000.00sandbox-test-key');
-
-        $this->postJson('/webhooks/midtrans', $notification)
-            ->assertOk()
-            ->assertJsonPath('order_id', $order->id);
-
-        $this->assertDatabaseHas('orders', [
-            'id' => $order->id,
-            'payment_status' => 'paid',
-            'status' => 'diproses',
-        ]);
-        $this->assertNotNull($order->fresh()->paid_at);
-    }
-
-    public function test_midtrans_webhook_rejects_invalid_signature(): void
-    {
-        config([
-            'services.midtrans.server_key' => 'sandbox-test-key',
-            'services.midtrans.client_key' => 'sandbox-test-client',
-        ]);
-        $order = $this->makeOrder(['midtrans_order_id' => 'RUANGKAYU-101']);
-
-        $this->postJson('/webhooks/midtrans', [
-            'order_id' => $order->midtrans_order_id,
-            'status_code' => '200',
-            'gross_amount' => '275000.00',
-            'transaction_status' => 'settlement',
-            'signature_key' => 'invalid',
-        ])->assertForbidden();
-
-        $this->assertSame('unpaid', $order->fresh()->payment_status);
     }
 
     private function makeOrder(array $attributes = []): Order

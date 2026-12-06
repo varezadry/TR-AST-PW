@@ -14,7 +14,9 @@
     <header class="border-b border-[#26342d]/10 bg-[#f6f5ef]">
         <nav class="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8" aria-label="Navigasi utama">
             <a href="{{ route('home') }}" class="flex items-center gap-3 text-lg font-bold tracking-wide text-[#26342d]">
-                <span class="grid size-9 place-items-center rounded-full bg-[#d7e1d3] text-sm">RK</span>
+                <span class="size-9 shrink-0 overflow-hidden rounded-full bg-[#d7e1d3]">
+                    <img src="{{ asset('images/logo.jpeg') }}" alt="Ruang Kayu" class="size-full rounded-full object-cover">
+                </span>
                 Ruang Kayu
             </a>
             <div class="flex items-center gap-5 text-sm font-medium">
@@ -25,8 +27,14 @@
                     <input id="nav-search" name="q" type="search" value="{{ request('q') }}" placeholder="Cari mebel..." class="w-36 rounded-full border border-[#26342d]/15 bg-white/70 px-4 py-2 text-sm outline-none transition focus:w-48 focus:border-[#bd5d3d]">
                 </form>
                 @auth
-                    <span class="hidden text-[#53635a] sm:inline">{{ auth()->user()->name }}</span>
-                    @if (auth()->user()->role === 'user')
+                    <a href="{{ auth()->user()->role === 'admin' ? route('admin.dashboard') : route('profile.show') }}" class="flex items-center gap-2 text-[#53635a] transition hover:text-[#bd5d3d]" title="{{ auth()->user()->role === 'admin' ? 'Kelola Toko' : 'Profil saya' }}">
+                        <x-avatar :user="auth()->user()" size="size-8" />
+                        <span class="hidden sm:inline">{{ auth()->user()->name }}</span>
+                    </a>
+                    @if (auth()->user()->role === 'admin')
+                        <a href="{{ route('admin.dashboard') }}" class="hidden text-[#53635a] transition hover:text-[#bd5d3d] sm:inline">Kelola Toko</a>
+                    @elseif (auth()->user()->role === 'user')
+                        <a href="{{ route('user.dashboard') }}" class="hidden text-[#53635a] transition hover:text-[#bd5d3d] sm:inline">Akun Saya</a>
                         <a href="{{ route('cart.index') }}" class="hidden text-[#53635a] transition hover:text-[#bd5d3d] sm:inline">Keranjang</a>
                     @endif
                     <form action="{{ route('logout') }}" method="POST">

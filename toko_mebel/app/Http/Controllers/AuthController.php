@@ -6,6 +6,8 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -27,14 +29,27 @@ class AuthController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
+        $rateLimitKey = hash('sha256', Str::lower($credentials['email']).'|'.$request->ip());
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 5)) {
+            $waitSeconds = RateLimiter::availableIn($rateLimitKey);
+
+            return redirect($this->loginReturnPath($request))
+                ->withErrors(['email' => "Terlalu banyak percobaan login. Coba lagi dalam {$waitSeconds} detik."])
+                ->with('error', "Terlalu banyak percobaan login. Coba lagi dalam {$waitSeconds} detik.")
+                ->withInput(['email' => $credentials['email']]);
+        }
 
         if (! Auth::attempt($credentials)) {
+            RateLimiter::hit($rateLimitKey, 60);
+
             return redirect($this->loginReturnPath($request))
                 ->withErrors(['email' => 'Email atau kata sandi tidak sesuai.'])
                 ->with('error', 'Email atau kata sandi tidak sesuai.')
                 ->withInput(['email' => $credentials['email']]);
         }
 
+        RateLimiter::clear($rateLimitKey);
         $role = Auth::user()->role;
 
         if (! in_array($role, ['admin', 'user'], true)) {

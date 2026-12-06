@@ -6,6 +6,7 @@ use App\Http\Requests\AddToCartRequest;
 use App\Http\Requests\CheckoutRequest;
 use App\Models\Order;
 use App\Models\Product;
+use App\Support\PaymentChannels;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -57,7 +58,10 @@ class CartController extends Controller
                 ->withErrors(['cart' => 'Keranjang masih kosong.']);
         }
 
-        return view('cart.checkout', $this->cartSummary($request));
+        return view('cart.checkout', $this->cartSummary($request) + [
+            'channelGroups' => PaymentChannels::grouped(),
+            'methodLabels' => PaymentChannels::METHODS,
+        ]);
     }
 
     public function checkout(CheckoutRequest $request): RedirectResponse
@@ -76,7 +80,10 @@ class CartController extends Controller
                 'total_harga' => 0,
                 'ongkir' => $this->centsToAmount($this->amountToCents(config('services.shipping.flat_rate', 25000))),
                 'status' => 'pending',
-                'payment_status' => 'unpaid',
+                'payment_status' => 'pending',
+                'payment_method' => PaymentChannels::methodOf($request->validated('payment_channel')),
+                'payment_channel' => $request->validated('payment_channel'),
+                'payment_expires_at' => now()->addHours((int) config('services.payment.expiry_hours', 24)),
                 'user_id' => Auth::id(),
             ]);
             $totalCents = 0;
@@ -118,15 +125,18 @@ class CartController extends Controller
             }
 
             $totalCents += $this->amountToCents($order->ongkir);
-            $order->update(['total_harga' => $this->centsToAmount($totalCents)]);
+            $order->update([
+                'total_harga' => $this->centsToAmount($totalCents),
+                'payment_reference' => PaymentChannels::makeReference($order->payment_channel, $order->id),
+            ]);
 
             return $order;
         });
 
         $request->session()->forget('cart');
 
-        return redirect()->route('user.dashboard')
-            ->with('status', "Pesanan #{$order->id} dibuat. Selesaikan pembayaran untuk mulai diproses.");
+        return redirect()->route('user.orders.pay', $order)
+            ->with('status', "Pesanan #{$order->id} dibuat. Selesaikan pembayaran sebelum batas waktu.");
     }
 
     private function cartSummary(Request $request): array

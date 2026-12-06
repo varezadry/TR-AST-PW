@@ -112,7 +112,7 @@ class PublicPagesAndDemoLoginTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/dashboard')
             ->assertOk()
-            ->assertSee('Akun terdaftar');
+            ->assertSee('Akun pembeli');
     }
 
     public function test_authenticated_user_can_log_out(): void

@@ -50,6 +50,25 @@ class ProductPresentationAndReviewsTest extends TestCase
         Storage::disk('public')->assertExists($product->galeri[0]);
     }
 
+    public function test_admin_upload_rejects_images_with_excessive_dimensions(): void
+    {
+        Storage::fake('public');
+        $category = Category::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->post('/admin/products', [
+                'nama' => 'Foto Terlalu Besar',
+                'harga' => 100000,
+                'stok' => 1,
+                'kategori_id' => $category->id,
+                'gambar' => UploadedFile::fake()->image('oversized.jpg', 4001, 100),
+            ])
+            ->assertSessionHasErrors('gambar');
+
+        $this->assertDatabaseMissing('products', ['nama' => 'Foto Terlalu Besar']);
+    }
+
     public function test_catalog_filters_by_wood_material(): void
     {
         Product::factory()->create([
@@ -107,12 +126,33 @@ class ProductPresentationAndReviewsTest extends TestCase
             ->assertSee('Produk masih sangat bagus');
     }
 
+    public function test_admin_cannot_use_user_cart_or_review_actions(): void
+    {
+        $product = Product::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get('/products/'.$product->id)
+            ->assertOk()
+            ->assertSee('Ulasan hanya dapat diberikan oleh user')
+            ->assertDontSee('Masuk untuk menulis ulasan');
+
+        $this->post('/products/'.$product->id.'/reviews', [
+            'rating' => 5,
+            'ulasan' => 'Ulasan admin tidak diperbolehkan.',
+        ])->assertForbidden();
+
+        $this->get('/cart')->assertForbidden();
+        $this->get('/user/dashboard')->assertForbidden();
+        $this->assertDatabaseCount('product_reviews', 0);
+    }
+
     public function test_failed_login_sets_global_error_flash(): void
     {
         $this->post('/login', [
-                'email' => 'wrong@example.com',
-                'password' => 'incorrect-password',
-            ])
+            'email' => 'wrong@example.com',
+            'password' => 'incorrect-password',
+        ])
             ->assertRedirect('/login')
             ->assertSessionHas('error', 'Email atau kata sandi tidak sesuai.');
 

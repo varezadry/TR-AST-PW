@@ -35,11 +35,10 @@ return [
         ],
     ],
 
-    'midtrans' => [
-        'server_key' => env('MIDTRANS_SERVER_KEY'),
-        'client_key' => env('MIDTRANS_CLIENT_KEY'),
-        'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
-        'notification_url' => env('MIDTRANS_NOTIFICATION_URL'),
+    'payment' => [
+        // true = pembayaran disimulasikan (tanpa uang sungguhan). Set false saat memakai gateway asli.
+        'demo' => (bool) env('PAYMENT_DEMO_MODE', true),
+        'expiry_hours' => (int) env('PAYMENT_EXPIRY_HOURS', 24),
     ],
 
     'shipping' => [
