@@ -7,6 +7,26 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Ruang Kayu
+
+Website ini memakai Laravel MVC, Blade, Tailwind CSS, dan SQLite. Siapkan database lokal lalu jalankan:
+
+```bash
+cp .env.example .env
+touch database/database.sqlite
+php artisan key:generate
+php artisan migrate --seed
+npm install
+npm run build
+php artisan serve
+```
+
+Buka `http://127.0.0.1:8000`. View dipisah ke `resources/views/layouts`, `pages`, `auth`, dan `dashboards`. Model `User` menyimpan akun dan role; controller menangani request; middleware membatasi dashboard berdasarkan role. Login tersedia di `/user/login` dan `/admin/login`; `/login` mengarah ke login user.
+
+Skema SQLite lengkap untuk import manual tersedia di `database/schema.sql`. Pilih salah satu: jalankan migration di atas, atau import SQL lalu jalankan `php artisan db:seed`.
+
+Akun admin lokal: `admin@example.com` dengan kata sandi `RuangKayuDemo2026!`. Akun ini hanya untuk pengembangan; ganti atau hapus sebelum deployment.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
